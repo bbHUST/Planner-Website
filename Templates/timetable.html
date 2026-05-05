@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Timetable</title>
+
+    <style>
+        body {
+            margin: 0;
+            font-family: 'Segoe UI', sans-serif;
+            background: linear-gradient(120deg, #5850ee, #9c2ebd, #eb37d0);
+            background-size: 300% 300%;
+            animation: bgShift 12s ease-in-out infinite;
+            color: white;
+            display: flex;
+        }
+
+        @keyframes bgShift {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+
+        .sidebar {
+            width: 220px;
+            background: rgba(0,0,0,0.2);
+            backdrop-filter: blur(10px);
+            padding: 30px 15px;
+        }
+
+        .sidebar a {
+            display: block;
+            color: white;
+            text-decoration: none;
+            padding: 10px;
+            border-radius: 10px;
+            margin-bottom: 8px;
+        }
+        .sidebar h2 {
+            padding: 10px;
+            border-radius: 10px;
+            margin-bottom: 10px;
+            color : rgb(176, 154, 255);
+            font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, 'Open Sans', 'Helvetica Neue', sans-serif;
+        }
+
+
+        .main {
+            flex: 1;
+            padding: 40px;
+        }
+
+        .header {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 20px;
+        }
+
+        .add-btn {
+            background: white;
+            color: #5850ee;
+            border: none;
+            padding: 10px 16px;
+            border-radius: 20px;
+            cursor: pointer;
+            font-weight: bold;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        th, td {
+            text-align: center;
+            border: 1px solid rgba(255,255,255,0.2);
+            height: 55px;
+            width: 100px;
+        }
+
+        th {
+            background: rgba(255,255,255,0.25);
+        }
+
+        td {
+            background: rgba(255,255,255,0.08);
+            position: relative;
+        }
+
+        .event {
+           position: absolute;
+    inset: 5px;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    text-align: center;
+
+    backdrop-filter: blur(12px);
+    background: rgba(255,255,255,0.2);
+
+    border-radius: 10px;
+    padding: 6px;
+
+    cursor: pointer;
+    font-size: 13px;
+
+    overflow: hidden;
+        }
+
+        .modal {
+             display: none;
+    position: fixed;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+
+    width: 360px;              /* reduced width */
+    padding: 25px 20px;
+
+    background: rgba(255,255,255,0.15);
+    backdrop-filter: blur(20px);
+
+    border-radius: 20px;
+    border: 1px solid rgba(255,255,255,0.25);
+
+    color: white;
+    box-shadow: 0 10px 40px rgba(0,0,0,0.3);
+
+    text-align: center;
+
+        }
+
+        input, select {
+            margin: 5px;
+            padding: 6px;
+            border-radius: 6px;
+            border: none;
+        }
+        .modal form {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    align-items: center;
+}
+.modal input,
+.modal select {
+    width: 90%;
+    padding: 10px;
+    border-radius: 10px;
+    border: none;
+    outline: none;
+    text-align: center;
+}
+.modal button {
+    width: 90%;
+    padding: 10px;
+    border-radius: 10px;
+    border: none;
+    cursor: pointer;
+    font-weight: bold;
+}
+.modal input[type="color"] {
+    width: 90%;
+    height: 45px;
+    border-radius: 12px;
+    border: 1px solid rgba(255,255,255,0.3);
+    cursor: pointer;
+    background: none;
+}
+
+
+    </style>
+</head>
+
+<body>
+
+<div class="sidebar">
+    <h2>Menu</h2>
+    <a href="{{ url_for('dashboard') }}">Dashboard</a>
+    <a href="{{ url_for('calendar_view') }}">Calendar</a>
+    <a href="{{ url_for('timetable') }}">Timetable</a>
+    <a href="{{ url_for('results') }}">Results</a>
+    <a href="{{ url_for('notes') }}">Notes</a>
+    <a href="{{ url_for('logout') }}">Logout</a>
+</div>
+
+
+<div class="main">
+
+    <div class="header">
+        <h2>Timetable</h2>
+        <button class="add-btn" onclick="openModal()">+</button>
+    </div>
+
+    <table>
+        <tr>
+            <th>Time</th>
+            {% for d in days %}
+                <th>{{ d }}</th>
+            {% endfor %}
+        </tr>
+
+        {% for h in hours %}
+        <tr>
+            <td>{{ h }}:00</td>
+
+            {% for d in days %}
+            <td>
+
+                {% if grid[d][h] %}
+                    <div class="event"
+                         onclick="openActionModal('{{ grid[d][h].title }}','{{ d }}','{{ h }}')">
+                        {{ grid[d][h].title }}
+                    </div>
+                {% endif %}
+
+            </td>
+            {% endfor %}
+
+        </tr>
+        {% endfor %}
+    </table>
+
+</div>
+
+<!-- ADD MODAL -->
+<div class="modal" id="modal">
+    <form method="POST" action="{{ url_for('add_timetable') }}">
+        <h3>Add Event</h3>
+
+        <input name="title" placeholder="Event name" required><br>
+        <input type="color" name="color"><br>
+
+        <select name="day">
+            {% for d in days %}
+                <option>{{ d }}</option>
+            {% endfor %}
+        </select><br>
+
+        Start:
+        <select name="start">
+            {% for h in hours %}
+                <option value="{{ h }}">{{ h }}:00</option>
+            {% endfor %}
+        </select>
+
+        End:
+        <select name="end">
+            {% for h in hours %}
+                <option value="{{ h+1 }}">{{ h+1 }}:00</option>
+            {% endfor %}
+        </select><br>
+
+        <button>Add</button>
+        <button type="button" onclick="closeModal()">Cancel</button>
+    </form>
+</div>
+
+<!-- ACTION MODAL -->
+<div class="modal" id="actionModal">
+    <h3 id="eventTitle"></h3>
+
+    <button onclick="editEvent()">Edit</button>
+    <button onclick="deleteEvent()" style="background:red;color:white;">Delete</button>
+    <button onclick="closeActionModal()">Close</button>
+</div>
+
+<script>
+function openModal() {
+    document.getElementById("modal").style.display = "block";
+}
+
+function closeModal() {
+    document.getElementById("modal").style.display = "none";
+}
+
+let selected = {};
+
+function openActionModal(title, day, hour) {
+    selected = {title, day, hour};
+    document.getElementById("eventTitle").innerText = title;
+    document.getElementById("actionModal").style.display = "block";
+}
+
+function closeActionModal() {
+    document.getElementById("actionModal").style.display = "none";
+}
+
+function deleteEvent() {
+    window.location.href = `/delete_timetable?title=${selected.title}&day=${selected.day}`;
+}
+
+function editEvent() {
+    alert("Edit feature coming next step");
+}
+</script>
+
+</body>
+</html>

@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Dashboard</title>
+
+    <style>
+        body {
+            margin: 0;
+            font-family: 'Segoe UI', sans-serif;
+            background: linear-gradient(120deg, #5850ee, #9c2ebd, #eb37d0);
+            background-size: 300% 300%;
+            animation: bgShift 12s ease-in-out infinite;
+            color: white;
+            display: flex;
+        }
+
+        @keyframes bgShift {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+
+        /* SIDEBAR */
+        .sidebar {
+            width: 220px;
+            background: rgba(0,0,0,0.2);
+            backdrop-filter: blur(10px);
+            padding: 30px 15px;
+            min-height: 100vh;
+        }
+
+        .sidebar h2 {
+            padding: 10px;
+            border-radius: 10px;
+            margin-bottom: 10px;
+            color : rgb(176, 154, 255);
+            font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, 'Open Sans', 'Helvetica Neue', sans-serif;
+        }
+
+        .sidebar a {
+            display: block;
+            color: white;
+            text-decoration: none;
+            padding: 10px;
+            border-radius: 10px;
+            margin-bottom: 8px;
+            transition: 0.2s;
+        }
+
+        .sidebar a:hover {
+            background: rgba(255,255,255,0.2);
+        }
+
+        /* MAIN CONTENT */
+        .main {
+            flex: 1;
+            padding: 40px;
+        }
+
+        .header {
+            margin-bottom: 30px;
+        }
+
+        .date {
+            opacity: 0.85;
+            margin-top: 5px;
+        }
+
+        .card {
+            background: rgba(255,255,255,0.1);
+            backdrop-filter: blur(15px);
+            padding: 20px;
+            border-radius: 20px;
+            margin-bottom: 30px;
+        }
+
+        .section-title {
+            font-size: 18px;
+            margin-bottom: 15px;
+        }
+
+        .progress-bar {
+            height: 20px;
+            background: rgba(255,255,255,0.2);
+            border-radius: 20px;
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: white;
+            transition: width 0.5s ease;
+        }
+
+        .event {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 10px;
+            margin-top: 10px;
+            background: rgba(255,255,255,0.15);
+            border-radius: 12px;
+        }
+
+        .overdue {
+            background: rgba(255,82,82,0.8);
+        }
+
+        .btn {
+            padding: 6px 12px;
+            border-radius: 20px;
+            border: none;
+            cursor: pointer;
+            font-size: 12px;
+            font-weight: bold;
+            margin-left: 5px;
+
+        }
+
+        .complete { background: #00e676; color: black; }
+        .delete { background: #ff5252; color: white; }
+    </style>
+</head>
+<body>
+
+<div class="sidebar">
+    <h2>Menu</h2>
+    <a href="{{ url_for('dashboard') }}">Dashboard</a>
+    <a href="{{ url_for('calendar_view') }}">Calendar</a>
+    <a href="{{ url_for('timetable') }}">Timetable</a>
+    <a href="{{ url_for('results') }}">Results</a>
+    <a href="{{ url_for('notes') }}">Notes</a>
+    <a href="{{ url_for('logout') }}">Logout</a>
+</div>
+
+<div class="main">
+
+    <div class="header">
+        <h1>{{ greeting }}</h1>
+        <div class="date">{{ today }}</div>
+    </div>
+
+    <!-- Progress -->
+    <div class="card">
+        <div class="section-title">Completion Status ({{ progress }}%)</div>
+        <div class="progress-bar">
+            <div class="progress-fill" id="progressFill"></div>
+        </div>
+    </div>
+
+    <!-- Upcoming calendar-->
+<div class="card">
+  <div class="section-title">Upcoming Deadlines</div>
+
+  {% for item in calendar_upcoming %}
+    <div class="event">
+      <div>{{ item.title }} — {{ item.due }}</div>
+    </div>
+  {% else %}
+    <div>No upcoming deadlines.</div>
+  {% endfor %}
+</div>
+
+<!-- Upcoming Events (Timetable) -->
+<div class="card">
+  <div class="section-title">Upcoming Events</div>
+
+  {% for item in timetable_upcoming %}
+    <div class="event">
+      <div>{{ item.title }} — {{ item.due }}</div>
+    </div>
+  {% else %}
+    <div>No upcoming timetable events.</div>
+  {% endfor %}
+</div>
+
+
+    <!-- Schedule -->
+    <div class="card" style="margin-top:40px;">
+        <div class="section-title">To-do list & Events</div>
+
+        {% for event in events %}
+            <div class="event {% if event[5] == 0 and event[2] < today_date %}overdue{% endif %}">
+                <div>
+                    {{ event[1] }} — {{ event[2] }}
+                    {% if event[5] == 1 %} ✔ {% endif %}
+                </div>
+
+                <div>
+                    {% if event[5] == 0 %}
+                        <a href="{{ url_for('complete_event', event_id=event[0]) }}">
+                            <button class="btn complete">Complete</button>
+                        </a>
+                    {% endif %}
+
+                    <a href="{{ url_for('delete_event', event_id=event[0]) }}">
+                        <button class="btn delete">Delete</button>
+                    </a>
+                </div>
+            </div>
+        {% else %}
+            <div>No scheduled events.</div>
+        {% endfor %}
+    </div>
+
+</div>
+
+<script>
+    document.getElementById("progressFill").style.width = "{{ progress }}%";
+</script>
+
+</body>
+</html>

@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Results</title>
+
+    <style>
+        body {
+            margin: 0;
+            font-family: 'Segoe UI', sans-serif;
+            background: linear-gradient(120deg, #5850ee, #9c2ebd, #eb37d0);
+            background-size: 300% 300%;
+            animation: bgShift 12s ease-in-out infinite;
+            color: white;
+            display: flex;
+        }
+
+        @keyframes bgShift {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+
+        .sidebar {
+            width: 220px;
+            background: rgba(0,0,0,0.2);
+            backdrop-filter: blur(10px);
+            padding: 30px 15px;
+            min-height: 100vh;
+        }
+
+        .sidebar a {
+            display: block;
+            color: white;
+            text-decoration: none;
+            padding: 10px;
+            border-radius: 10px;
+            margin-bottom: 8px;
+        }
+
+        .sidebar a:hover {
+            background: rgba(255,255,255,0.2);
+        }
+
+        .sidebar h2 {
+            padding: 10px;
+            border-radius: 10px;
+            margin-bottom: 10px;
+            color : rgb(176, 154, 255);
+            font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, 'Open Sans', 'Helvetica Neue', sans-serif;
+        }
+
+
+        .main {
+            flex: 1;
+            padding: 40px;
+        }
+
+        .header {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 30px;
+        }
+
+        .add-btn {
+            background: white;
+            color: #5850ee;
+            border: none;
+            padding: 8px 14px;
+            border-radius: 20px;
+            cursor: pointer;
+            font-weight: bold;
+        }
+               .card {
+    position: relative;  
+    background: rgba(255,255,255,0.1);
+    backdrop-filter: blur(15px);
+    padding: 20px;
+    border-radius: 20px;
+    margin-bottom: 20px;
+
+               }
+
+        .completed {
+            background: rgba(0,255,100,0.25);
+        }
+
+        .grade {
+            font-size: 18px;
+            font-weight: bold;
+        }
+
+        input {
+            padding: 6px;
+            border-radius: 6px;
+            border: none;
+            margin-right: 5px;
+        }
+
+        button {
+            padding: 6px 10px;
+            border-radius: 6px;
+            border: none;
+            cursor: pointer;
+        }
+        .card a:hover {
+    color: red;
+}
+
+ 
+
+    </style>
+</head>
+
+<body>
+
+<div class="sidebar">
+    <h2>Menu</h2>
+    <a href="{{ url_for('dashboard') }}">Dashboard</a>
+    <a href="{{ url_for('calendar_view') }}">Calendar</a>
+    <a href="{{ url_for('timetable') }}">Timetable</a>
+    <a href="{{ url_for('results') }}">Results</a>
+    <a href="{{ url_for('notes') }}">Notes</a>
+    <a href="{{ url_for('logout') }}">Logout</a>
+</div>
+
+    <div class="main">
+
+    <div class="header">
+        <h1>Results</h1>
+
+        <form method="POST" action="{{ url_for('add_course') }}">
+            <input type="text" name="name" placeholder="Course name" required>
+            <button class="add-btn">Add</button>
+        </form>
+    </div>
+
+    {% for c in courses %}
+
+    <div class="card {% if c[5] == 1 %}completed{% endif %}">
+  <a href="{{ url_for('delete_course', course_id=c[0]) }}"
+   onclick="return confirm('Are you sure you want to delete this course?')"
+   style="position:absolute; top:10px; right:15px;
+          color:white; text-decoration:none;
+          font-weight:bold; font-size:18px;">
+    ✕
+</a>
+
+
+
+        <h3>{{ c[1] }}</h3>
+
+        <p>
+            Midterm: {{ c[2] or "-" }} |
+            Assignment: {{ c[3] or "-" }} |
+            Finals: {{ c[4] or "-" }}
+        </p>
+
+        <!-- GRADE SECTION -->
+        {% if c[2] and c[4] %}
+            {% set total = (c[2]*0.2) + (c[3]|default(0)*0.2) + (c[4]*0.6) %}
+
+            {% if total >= 70 %}
+                {% set letter = "A" %}
+            {% elif total >= 60 %}
+                {% set letter = "B" %}
+            {% elif total >= 50 %}
+                {% set letter = "C" %}
+            {% elif total >= 45 %}
+                {% set letter = "D" %}
+            {% elif total >= 40 %}
+                {% set letter = "E" %}
+            {% else %}
+                {% set letter = "F" %}
+            {% endif %}
+
+            <div class="grade">Final Grade: {{ letter }}</div>
+        {% else %}
+            <div class="grade">Final Grade: </div>
+        {% endif %}
+
+        <!-- SAVE SCORES -->
+        <form method="POST" action="{{ url_for('save_scores', course_id=c[0]) }}" id="form-{{ c[0] }}">
+            <input type="number" name="midterm" placeholder="Midterm">
+            <input type="number" name="assignment" placeholder="Assignment">
+            <input type="number" name="finals" placeholder="Finals">
+            <button>Save Scores</button>
+            <a href="{{ url_for('clear_scores', course_id=c[0]) }}">
+    <button type="button" style="background:rgb(180, 56, 56); color:white;">
+        Clear Scores
+    </button>
+</a>
+
+
+        
+        </form>
+
+        <!-- A PREDICTOR -->
+       <hr style="margin:15px 0; opacity:0.3;">
+<h4></h4>
+
+{% if c[2] is not none %}
+
+    {% set mid = c[2]|float %}
+    {% set assign = c[3]|default(0)|float %}
+
+    {# If assignment exists, split 20/20. If not, midterm carries full 40%. #}
+    {% if c[3] is not none %}
+        {% set mid_component = mid * 0.2 %}
+        {% set assign_component = assign * 0.2 %}
+        {% set coursework_total = mid_component + assign_component %}
+    {% else %}
+        {% set coursework_total = mid * 0.4 %}
+    {% endif %}
+
+    {% set needed_total = 70 - coursework_total %}
+    {% set required_final = needed_total / 0.6 %}
+
+    {% if required_final <= 0 %}
+        <p>You already secured an A! </p>
+
+    {% elif required_final > 100 %}
+        <p>An A is not possible for this course.</p>
+
+    {% else %}
+        <p>You must score <strong>{{ required_final|round(1) }}%</strong> in Finals to get an A.</p>
+
+        <h4 style="margin-top:10px;"></h4>
+
+        {% set probability = 100 - required_final %}
+        {% if probability < 0 %}
+            {% set probability = 0 %}
+        {% endif %}
+
+        <p>Probability of Getting an A: 
+        <strong>{{ probability|round(1) }}%</strong></p>
+    {% endif %}
+
+{% else %}
+    <p></p>
+{% endif %}
+
+
+        <!-- TOGGLE -->
+        <a href="{{ url_for('toggle_course', course_id=c[0]) }}">
+            <button style="margin-top:10px;">
+                {% if c[5] == 1 %}Mark Incomplete{% else %}Mark Complete{% endif %}
+            </button>
+        </a>
+
+    </div>
+
+    {% else %}
+        <div class="card">No courses added yet.</div>
+    {% endfor %}
+
+</div>
+<script>
+function clearInputs(button) {
+    const form = button.closest("form");
+    const inputs = form.querySelectorAll("input[type='number']");
+    
+    inputs.forEach(input => {
+        input.value = "";
+    });
+}
+</script>
+
+</body>

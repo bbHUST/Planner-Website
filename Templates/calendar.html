@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Calendar</title>
+
+    <style>
+        body {
+            margin: 0;
+            font-family: 'Segoe UI', sans-serif;
+            background: linear-gradient(120deg, #5850ee, #9c2ebd, #eb37d0);
+            background-size: 300% 300%;
+            animation: bgShift 12s ease-in-out infinite;
+            color: white;
+        }
+
+        @keyframes bgShift {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+
+
+        .container {
+            max-width: 1000px;
+            margin: 40px auto;
+            background: rgba(255,255,255,0.08);
+            backdrop-filter: blur(15px);
+            border-radius: 20px;
+            padding: 30px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.2);
+        }
+        .sidebar { display: none !important; }
+
+        .top-bar {
+            display: flex;
+            flex-direction: column;
+            align-items: flex-start;
+            margin-bottom: 15px;
+        }
+
+        .btn {
+            padding: 8px 16px;
+            border-radius: 25px;
+            text-decoration: none;
+            font-weight: 600;
+            transition: 0.3s ease;
+            background: white;
+            color: #5850ee;
+            margin-bottom: 10px;
+            display: inline-block;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 15px rgba(0,0,0,0.2);
+        }
+
+        h2 {
+            text-align: center;
+            margin: 10px 0 20px 0;
+        }
+
+        .nav {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 20px;
+        }
+
+        .calendar {
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+            gap: 8px;
+        }
+
+        .day-name {
+            text-align: center;
+            font-weight: bold;
+            padding: 8px 0;
+        }
+
+        .day {
+            background: rgba(255,255,255,0.15);
+            border-radius: 12px;
+            min-height: 110px;
+            padding: 8px;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+
+        .day:hover {
+            background: rgba(255,255,255,0.25);
+            transform: scale(1.03);
+        }
+
+        .today {
+            border: 2px solid white;
+            box-shadow: 0 0 10px white;
+        }
+
+        .day-number {
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+
+        .event {
+            font-size: 12px;
+            background: white;
+            color: #9c2ebd;
+            border-radius: 8px;
+            padding: 3px 6px;
+            margin-top: 4px;
+        }   
+        .modalHeading{
+  margin: 0 0 10px 0;
+  font-size: 22px;
+  font-weight: 700;
+}
+
+    </style>
+</head>
+<body>
+
+<div class="container">
+
+    <div class="top-bar">
+        <a class="btn" href="{{ url_for('dashboard') }}">
+            ← Back to Dashboard
+        </a>
+    </div>
+
+    <h2>{{ month_name }} {{ year }}</h2>
+
+    <div class="nav">
+        <a class="btn"
+           href="{{ url_for('calendar_view', month=month-1 if month>1 else 12, year=year if month>1 else year-1) }}">
+           ◀ Previous
+        </a>
+
+        <a class="btn"
+           href="{{ url_for('calendar_view', month=month+1 if month<12 else 1, year=year if month<12 else year+1) }}">
+           Next ▶
+        </a>
+    </div>
+
+    <div class="calendar">
+
+        <!-- Day Names -->
+        <div class="day-name">Mon</div>
+        <div class="day-name">Tue</div>
+        <div class="day-name">Wed</div>
+        <div class="day-name">Thu</div>
+        <div class="day-name">Fri</div>
+        <div class="day-name">Sat</div>
+        <div class="day-name">Sun</div>
+
+        {% for week in calendar %}
+            {% for day in week %}
+                {% if day != 0 %}
+
+                    {% set is_today = (
+                        day == today_day and
+                        month == today_month and
+                        year == today_year
+                    ) %}
+
+                    <div class="day {% if is_today %}today{% endif %}" data-day="{{ day }}">
+                        <div class="day-number">{{ day }}</div>
+
+                        {% if day in events %}
+                            {% for event in events[day] %}
+                                <div class="event">{{ event[1] }}</div>
+                            {% endfor %}
+                        {% endif %}
+                    </div>
+
+                {% else %}
+                    <div></div>
+                {% endif %}
+            {% endfor %}
+        {% endfor %}
+
+    </div>
+
+</div>
+
+<!-- Modal -->
+<div id="addModal" class="modal">
+  <div class="modal-card">
+    
+    <h3 id="modalHeading">Add Event</h3>
+
+    <div id="modalDateText" style="opacity:.9; margin-bottom:12px;"></div>
+
+    <input id="eventTitleInput" type="text" placeholder="Event title" />
+
+    <div class="modal-actions">
+      <button class="btn ghost" type="button" onclick="closeAddModal()">Cancel</button>
+      <button class="btn solid" type="button" onclick="saveCalendarEvent()">Add</button>
+    </div>
+  </div>
+</div>
+
+
+<style>
+  .modal{
+    display:none;
+    position:fixed;
+    inset:0;
+    background: rgba(0,0,0,0.35);
+    backdrop-filter: blur(8px);
+    z-index:999;
+    align-items:center;
+    justify-content:center;
+  }
+  .modal-card{
+    width: 360px;
+    border-radius: 20px;
+    padding: 18px;
+     box-sizing: border-box;
+    background: rgba(255,255,255,0.14);
+    border: 1px solid rgba(255,255,255,0.25);
+    color: white;
+    box-shadow: 0 12px 40px rgba(0,0,0,0.35);
+  }
+  .modal-card input{
+    width: 100%;
+    padding: 12px;
+    border-radius: 12px;
+     box-sizing: border-box;
+    border: none;
+    outline: none;
+    margin-bottom: 14px;
+    text-align: center;
+     margin: 12px 0 16px 0; 
+  }
+  .modal-actions{
+    display:flex;
+    gap:10px;
+    justify-content:flex-end;
+  }
+
+  .modal-actions .btn{
+  min-width: 110px;
+  border-radius: 999px;
+  padding: 10px 16px;
+}
+  .btn.ghost{
+    background: rgba(255,255,255,0.18);
+    color: white;
+    border: 1px solid rgba(255,255,255,0.25);
+  }
+  .btn.solid{
+    background: white;
+    color: #5850ee;
+  }
+</style>
+
+<script>
+  let selectedDate = null;
+
+  function openAddModal(dateStr){
+    selectedDate = dateStr;
+    document.getElementById("modalDateText").innerText = dateStr;
+    document.getElementById("eventTitleInput").value = "";
+    document.getElementById("addModal").style.display = "flex";
+    document.getElementById("eventTitleInput").focus();
+  }
+
+  function closeAddModal(){
+    document.getElementById("addModal").style.display = "none";
+    selectedDate = null;
+  }
+
+  function saveCalendarEvent(){
+    const title = document.getElementById("eventTitleInput").value.trim();
+    if(!title || !selectedDate) return;
+
+    fetch("/add_event", {
+      method: "POST",
+      headers: { "Content-Type": "application/x-www-form-urlencoded" },
+      body: `title=${encodeURIComponent(title)}&date=${encodeURIComponent(selectedDate)}&time=00:00&type=Calendar`
+    }).then(() => location.reload());
+  }
+
+  document.querySelectorAll(".day").forEach(cell => {
+    cell.addEventListener("click", function() {
+      const day = this.getAttribute("data-day");
+      if (!day) return;
+
+      const month = "{{ '%02d'|format(month) }}";
+      const dateStr = "{{ year }}-" + month + "-" + String(day).padStart(2, "0");
+      openAddModal(dateStr);
+    });
+  });
+
+  // close modal if you click outside card
+  document.getElementById("addModal").addEventListener("click", (e) => {
+    if(e.target.id === "addModal") closeAddModal();
+  });
+</script>
+
+
+</body>
+</html>
